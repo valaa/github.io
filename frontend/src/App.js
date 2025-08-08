@@ -602,7 +602,7 @@ const ProductFormDialog = ({ product, onSuccess, categories, trigger }) => {
                   <SelectValue placeholder="Выберите категорию" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Без категории</SelectItem>
+                  <SelectItem value="none">Без категории</SelectItem>
                   {categories.map((category) => (
                     <SelectItem key={category.id} value={category.id}>
                       {category.name}
