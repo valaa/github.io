@@ -552,8 +552,9 @@ const ProductFormDialog = ({ product, onSuccess, categories, trigger }) => {
   }, [product, open, categories]);
 
   const handleCategoryChange = (categoryId) => {
-    setFormData(prev => ({ ...prev, category_id: categoryId }));
-    const category = categories.find(cat => cat.id === categoryId);
+    const actualCategoryId = categoryId === "none" ? "" : categoryId;
+    setFormData(prev => ({ ...prev, category_id: actualCategoryId }));
+    const category = categories.find(cat => cat.id === actualCategoryId);
     setSelectedCategory(category);
     
     // Reset characteristic values when category changes
