@@ -376,7 +376,7 @@ const ProductsPage = () => {
                 <SelectValue placeholder="Все бренды" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Все бренды</SelectItem>
+                <SelectItem value="all">Все бренды</SelectItem>
                 {brands.map((brand) => (
                   <SelectItem key={brand} value={brand}>
                     {brand}
