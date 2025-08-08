@@ -658,7 +658,8 @@ class PIMSystemTester:
 
 def main():
     print("🚀 Starting PIM System Backend API Testing")
-    print("=" * 60)
+    print("Testing new features: Category characteristics, Brands, XML export, Instructions")
+    print("=" * 80)
     
     tester = PIMSystemTester()
     
@@ -667,10 +668,28 @@ def main():
     
     # Basic functionality tests
     test_results.append(("Statistics", tester.test_stats()))
-    test_results.append(("Create Category", tester.test_create_category()))
+    
+    # NEW FEATURE TESTS - Category with characteristics
+    test_results.append(("Create Category with Characteristics", tester.test_create_category_with_characteristics()))
     test_results.append(("Get Categories", tester.test_get_categories()))
-    test_results.append(("Create Product", tester.test_create_product()))
+    
+    # NEW FEATURE TESTS - Products with brands and characteristic values
+    test_results.append(("Create Products with Brands", tester.test_create_products_with_brands()))
     test_results.append(("Get Products", tester.test_get_products()))
+    
+    # NEW FEATURE TESTS - Brands endpoint
+    test_results.append(("Get Brands List", tester.test_get_brands()))
+    
+    # NEW FEATURE TESTS - Instructions upload and attachment
+    test_results.append(("Upload Instruction File", tester.test_upload_instruction()))
+    test_results.append(("Attach Instruction to Product", tester.test_attach_instruction_to_product()))
+    
+    # NEW FEATURE TESTS - XML Export with filters
+    test_results.append(("XML Export - Basic", tester.test_xml_export_basic()))
+    test_results.append(("XML Export - Brand Filter", tester.test_xml_export_with_brand_filter()))
+    test_results.append(("XML Export - Category Filter", tester.test_xml_export_with_category_filter()))
+    
+    # Additional tests
     test_results.append(("Search Products", tester.test_search_products()))
     test_results.append(("Filter Products", tester.test_filter_products_by_status()))
     test_results.append(("File Upload", tester.test_upload_file()))
@@ -685,15 +704,42 @@ def main():
     tester.cleanup_test_data()
     
     # Print final results
-    print("\n" + "=" * 60)
+    print("\n" + "=" * 80)
     print("📊 FINAL TEST RESULTS")
-    print("=" * 60)
+    print("=" * 80)
     
     for test_name, result in test_results:
         status = "✅ PASS" if result else "❌ FAIL"
         print(f"{status} - {test_name}")
     
     print(f"\n📈 Summary: {tester.tests_passed}/{tester.tests_run} tests passed")
+    
+    # Highlight new feature test results
+    new_feature_tests = [
+        "Create Category with Characteristics",
+        "Create Products with Brands", 
+        "Get Brands List",
+        "Upload Instruction File",
+        "Attach Instruction to Product",
+        "XML Export - Basic",
+        "XML Export - Brand Filter", 
+        "XML Export - Category Filter"
+    ]
+    
+    print(f"\n🆕 NEW FEATURE TEST RESULTS:")
+    print("-" * 40)
+    new_feature_passed = 0
+    new_feature_total = 0
+    
+    for test_name, result in test_results:
+        if test_name in new_feature_tests:
+            new_feature_total += 1
+            if result:
+                new_feature_passed += 1
+            status = "✅ PASS" if result else "❌ FAIL"
+            print(f"{status} - {test_name}")
+    
+    print(f"\n🎯 New Features: {new_feature_passed}/{new_feature_total} tests passed")
     
     if tester.tests_passed == tester.tests_run:
         print("🎉 All backend tests passed!")
