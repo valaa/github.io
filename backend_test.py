@@ -639,11 +639,12 @@ class PIMSystemTester:
         """Clean up created test data"""
         print("\n🧹 Cleaning up test data...")
         
-        if self.created_product_id:
+        # Delete all created products
+        for product_id in self.created_products:
             success, _ = self.run_test(
-                "Delete Test Product",
+                f"Delete Test Product {product_id}",
                 "DELETE",
-                f"products/{self.created_product_id}",
+                f"products/{product_id}",
                 200
             )
             
