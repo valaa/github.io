@@ -6,6 +6,7 @@ from datetime import datetime
 import tempfile
 from PIL import Image
 import io
+import xml.etree.ElementTree as ET
 
 class PIMSystemTester:
     def __init__(self, base_url="https://4f264f34-7485-40af-8518-19c2a31d3014.preview.emergentagent.com/api"):
@@ -14,6 +15,8 @@ class PIMSystemTester:
         self.tests_passed = 0
         self.created_category_id = None
         self.created_product_id = None
+        self.created_products = []  # Track multiple products for brand testing
+        self.uploaded_instruction_url = None
 
     def run_test(self, name, method, endpoint, expected_status, data=None, files=None):
         """Run a single API test"""
