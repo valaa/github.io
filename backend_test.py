@@ -187,19 +187,31 @@ class PIMSystemTester:
             
             # Test adding image to product if we have one
             if self.created_product_id:
-                image_data = {
+                # Use form data for image endpoint
+                url = f"{self.base_url}/products/{self.created_product_id}/images"
+                form_data = {
                     'url': response['url'],
                     'alt_text': 'Test image',
                     'is_primary': 'true'
                 }
                 
-                image_success, _ = self.run_test(
-                    "Add Image to Product",
-                    "POST",
-                    f"products/{self.created_product_id}/images",
-                    200,
-                    data=image_data
-                )
+                print(f"\n🔍 Testing Add Image to Product...")
+                print(f"   URL: {url}")
+                
+                try:
+                    img_response = requests.post(url, data=form_data)
+                    if img_response.status_code == 200:
+                        print(f"✅ Passed - Status: {img_response.status_code}")
+                        self.tests_passed += 1
+                        image_success = True
+                    else:
+                        print(f"❌ Failed - Expected 200, got {img_response.status_code}")
+                        image_success = False
+                    self.tests_run += 1
+                except Exception as e:
+                    print(f"❌ Failed - Error: {str(e)}")
+                    image_success = False
+                    self.tests_run += 1
                 return success and image_success
         
         return success
