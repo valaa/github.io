@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import "./App.css";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import axios from "axios";
-import { Plus, Search, Package, Grid3x3, BarChart3, Settings, Upload, Edit, Trash2, Eye, Filter } from "lucide-react";
+import { Plus, Search, Package, Grid3x3, BarChart3, Settings, Upload, Edit, Trash2, Eye, Filter, FileText, Download, Copy, CheckCircle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
@@ -13,6 +13,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./components/ui/table";
 import { Badge } from "./components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
+import { Checkbox } from "./components/ui/checkbox";
+import { Separator } from "./components/ui/separator";
 import { toast } from "sonner";
 import { Toaster } from "./components/ui/sonner";
 
@@ -92,6 +94,16 @@ const PIMSystem = ({ activeTab, setActiveTab }) => {
                   Категории
                 </Button>
               </li>
+              <li>
+                <Button
+                  variant={activeTab === "export" ? "default" : "ghost"}
+                  className="w-full justify-start"
+                  onClick={() => setActiveTab("export")}
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  XML Выгрузка
+                </Button>
+              </li>
             </ul>
           </div>
         </nav>
@@ -101,6 +113,7 @@ const PIMSystem = ({ activeTab, setActiveTab }) => {
           {activeTab === "dashboard" && <Dashboard />}
           {activeTab === "products" && <ProductsPage />}
           {activeTab === "categories" && <CategoriesPage />}
+          {activeTab === "export" && <XMLExportPage />}
         </main>
       </div>
     </div>
@@ -160,7 +173,7 @@ const Dashboard = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Всего продуктов</CardTitle>
@@ -178,6 +191,16 @@ const Dashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.total_categories || 0}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Брендов</CardTitle>
+            <Badge variant="default" className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-blue-600">{stats.total_brands || 0}</div>
           </CardContent>
         </Card>
 
@@ -224,6 +247,7 @@ const Dashboard = () => {
                     <div>
                       <h4 className="font-medium">{product.name}</h4>
                       <p className="text-sm text-gray-500">SKU: {product.sku}</p>
+                      {product.brand && <p className="text-sm text-blue-600">Бренд: {product.brand}</p>}
                     </div>
                   </div>
                   <div className="text-right">
@@ -248,23 +272,27 @@ const Dashboard = () => {
 const ProductsPage = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [brandFilter, setBrandFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
   useEffect(() => {
     fetchProducts();
     fetchCategories();
-  }, [searchTerm, categoryFilter, statusFilter]);
+    fetchBrands();
+  }, [searchTerm, categoryFilter, brandFilter, statusFilter]);
 
   const fetchProducts = async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
       if (searchTerm) params.append("search", searchTerm);
-      if (categoryFilter && categoryFilter !== "all") params.append("category_id", categoryFilter);
-      if (statusFilter && statusFilter !== "all") params.append("status", statusFilter);
+      if (categoryFilter) params.append("category_id", categoryFilter);
+      if (brandFilter) params.append("brand", brandFilter);
+      if (statusFilter) params.append("status", statusFilter);
 
       const response = await axios.get(`${API}/products?${params.toString()}`);
       setProducts(response.data);
@@ -282,6 +310,15 @@ const ProductsPage = () => {
       setCategories(response.data);
     } catch (error) {
       console.error("Error fetching categories:", error);
+    }
+  };
+
+  const fetchBrands = async () => {
+    try {
+      const response = await axios.get(`${API}/brands`);
+      setBrands(response.data);
+    } catch (error) {
+      console.error("Error fetching brands:", error);
     }
   };
 
@@ -314,7 +351,7 @@ const ProductsPage = () => {
               <div className="relative">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                 <Input
-                  placeholder="Поиск по названию, описанию, SKU..."
+                  placeholder="Поиск по названию, описанию, SKU, бренду..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
@@ -326,10 +363,23 @@ const ProductsPage = () => {
                 <SelectValue placeholder="Все категории" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Все категории</SelectItem>
+                <SelectItem value="">Все категории</SelectItem>
                 {categories.map((category) => (
                   <SelectItem key={category.id} value={category.id}>
                     {category.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={brandFilter} onValueChange={setBrandFilter}>
+              <SelectTrigger className="w-36">
+                <SelectValue placeholder="Все бренды" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Все бренды</SelectItem>
+                {brands.map((brand) => (
+                  <SelectItem key={brand} value={brand}>
+                    {brand}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -339,7 +389,7 @@ const ProductsPage = () => {
                 <SelectValue placeholder="Все статусы" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Все статусы</SelectItem>
+                <SelectItem value="">Все статусы</SelectItem>
                 <SelectItem value="active">Активные</SelectItem>
                 <SelectItem value="draft">Черновики</SelectItem>
                 <SelectItem value="inactive">Неактивные</SelectItem>
@@ -361,9 +411,11 @@ const ProductsPage = () => {
                   <TableHead>Изображение</TableHead>
                   <TableHead>Название</TableHead>
                   <TableHead>SKU</TableHead>
+                  <TableHead>Бренд</TableHead>
                   <TableHead>Категория</TableHead>
                   <TableHead>Цена</TableHead>
                   <TableHead>Статус</TableHead>
+                  <TableHead>Инструкции</TableHead>
                   <TableHead>Действия</TableHead>
                 </TableRow>
               </TableHeader>
@@ -390,12 +442,21 @@ const ProductsPage = () => {
                       </div>
                     </TableCell>
                     <TableCell>{product.sku}</TableCell>
+                    <TableCell>{product.brand || "—"}</TableCell>
                     <TableCell>{product.category_name || "Без категории"}</TableCell>
                     <TableCell>{product.price.toFixed(2)} ₽</TableCell>
                     <TableCell>
                       <Badge variant={product.status === "active" ? "default" : product.status === "draft" ? "secondary" : "destructive"}>
                         {product.status}
                       </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {product.instructions && product.instructions.length > 0 && (
+                        <Badge variant="outline">
+                          <FileText className="h-3 w-3 mr-1" />
+                          {product.instructions.length}
+                        </Badge>
+                      )}
                     </TableCell>
                     <TableCell>
                       <div className="flex space-x-2">
@@ -443,12 +504,16 @@ const ProductFormDialog = ({ product, onSuccess, categories, trigger }) => {
     description: "",
     price: "",
     sku: "",
+    brand: "",
     category_id: "",
     status: "active",
-    attributes: {}
+    attributes: {},
+    characteristic_values: {}
   });
   const [loading, setLoading] = useState(false);
   const [imageFiles, setImageFiles] = useState([]);
+  const [instructionFiles, setInstructionFiles] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState(null);
 
   useEffect(() => {
     if (product && open) {
@@ -457,23 +522,53 @@ const ProductFormDialog = ({ product, onSuccess, categories, trigger }) => {
         description: product.description || "",
         price: product.price?.toString() || "",
         sku: product.sku || "",
+        brand: product.brand || "",
         category_id: product.category_id || "",
         status: product.status || "active",
-        attributes: product.attributes || {}
+        attributes: product.attributes || {},
+        characteristic_values: product.characteristic_values || {}
       });
+      
+      if (product.category_id) {
+        const category = categories.find(cat => cat.id === product.category_id);
+        setSelectedCategory(category);
+      }
     } else if (!product && open) {
       setFormData({
         name: "",
         description: "",
         price: "",
         sku: "",
+        brand: "",
         category_id: "",
         status: "active",
-        attributes: {}
+        attributes: {},
+        characteristic_values: {}
       });
       setImageFiles([]);
+      setInstructionFiles([]);
+      setSelectedCategory(null);
     }
-  }, [product, open]);
+  }, [product, open, categories]);
+
+  const handleCategoryChange = (categoryId) => {
+    setFormData(prev => ({ ...prev, category_id: categoryId }));
+    const category = categories.find(cat => cat.id === categoryId);
+    setSelectedCategory(category);
+    
+    // Reset characteristic values when category changes
+    setFormData(prev => ({ ...prev, characteristic_values: {} }));
+  };
+
+  const handleCharacteristicChange = (characteristicId, value) => {
+    setFormData(prev => ({
+      ...prev,
+      characteristic_values: {
+        ...prev.characteristic_values,
+        [characteristicId]: value
+      }
+    }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -484,11 +579,6 @@ const ProductFormDialog = ({ product, onSuccess, categories, trigger }) => {
         ...formData,
         price: parseFloat(formData.price)
       };
-
-      // Handle category selection - don't send "none" value
-      if (formData.category_id === "none") {
-        delete productData.category_id;
-      }
 
       let savedProduct;
       if (product) {
@@ -503,10 +593,10 @@ const ProductFormDialog = ({ product, onSuccess, categories, trigger }) => {
 
       // Upload images if any
       for (const file of imageFiles) {
-        const formData = new FormData();
-        formData.append("file", file);
+        const formDataUpload = new FormData();
+        formDataUpload.append("file", file);
 
-        const uploadResponse = await axios.post(`${API}/upload`, formData, {
+        const uploadResponse = await axios.post(`${API}/upload`, formDataUpload, {
           headers: { "Content-Type": "multipart/form-data" }
         });
 
@@ -517,6 +607,25 @@ const ProductFormDialog = ({ product, onSuccess, categories, trigger }) => {
         imageFormData.append("is_primary", imageFiles.indexOf(file) === 0 ? "true" : "false");
 
         await axios.post(`${API}/products/${savedProduct.id}/images`, imageFormData);
+      }
+
+      // Upload instructions if any
+      for (const file of instructionFiles) {
+        const formDataUpload = new FormData();
+        formDataUpload.append("file", file);
+
+        const uploadResponse = await axios.post(`${API}/upload/instruction`, formDataUpload, {
+          headers: { "Content-Type": "multipart/form-data" }
+        });
+
+        // Add instruction to product
+        const instructionFormData = new FormData();
+        instructionFormData.append("url", uploadResponse.data.url);
+        instructionFormData.append("filename", uploadResponse.data.filename);
+        instructionFormData.append("file_size", uploadResponse.data.file_size);
+        instructionFormData.append("mime_type", uploadResponse.data.mime_type);
+
+        await axios.post(`${API}/products/${savedProduct.id}/instructions`, instructionFormData);
       }
 
       toast.success(product ? "Продукт обновлен" : "Продукт создан");
@@ -535,6 +644,11 @@ const ProductFormDialog = ({ product, onSuccess, categories, trigger }) => {
     setImageFiles(files);
   };
 
+  const handleInstructionChange = (e) => {
+    const files = Array.from(e.target.files);
+    setInstructionFiles(files);
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -545,7 +659,7 @@ const ProductFormDialog = ({ product, onSuccess, categories, trigger }) => {
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{product ? "Редактировать продукт" : "Новый продукт"}</DialogTitle>
           <DialogDescription>
@@ -585,7 +699,7 @@ const ProductFormDialog = ({ product, onSuccess, categories, trigger }) => {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <div>
               <Label htmlFor="price">Цена *</Label>
               <Input
@@ -598,56 +712,143 @@ const ProductFormDialog = ({ product, onSuccess, categories, trigger }) => {
               />
             </div>
             <div>
-              <Label htmlFor="category">Категория</Label>
+              <Label htmlFor="brand">Бренд</Label>
+              <Input
+                id="brand"
+                value={formData.brand}
+                onChange={(e) => setFormData(prev => ({ ...prev, brand: e.target.value }))}
+              />
+            </div>
+            <div>
+              <Label htmlFor="status">Статус</Label>
               <Select
-                value={formData.category_id}
-                onValueChange={(value) => setFormData(prev => ({ ...prev, category_id: value }))}
+                value={formData.status}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, status: value }))}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Выберите категорию" />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Без категории</SelectItem>
-                  {categories.map((category) => (
-                    <SelectItem key={category.id} value={category.id}>
-                      {category.name}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="active">Активный</SelectItem>
+                  <SelectItem value="draft">Черновик</SelectItem>
+                  <SelectItem value="inactive">Неактивный</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
 
           <div>
-            <Label htmlFor="status">Статус</Label>
+            <Label htmlFor="category">Категория</Label>
             <Select
-              value={formData.status}
-              onValueChange={(value) => setFormData(prev => ({ ...prev, status: value }))}
+              value={formData.category_id}
+              onValueChange={handleCategoryChange}
             >
               <SelectTrigger>
-                <SelectValue />
+                <SelectValue placeholder="Выберите категорию" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="active">Активный</SelectItem>
-                <SelectItem value="draft">Черновик</SelectItem>
-                <SelectItem value="inactive">Неактивный</SelectItem>
+                <SelectItem value="">Без категории</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category.id} value={category.id}>
+                    {category.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
 
-          {!product && (
+          {/* Category characteristics */}
+          {selectedCategory && selectedCategory.characteristics && selectedCategory.characteristics.length > 0 && (
             <div>
-              <Label htmlFor="images">Изображения</Label>
-              <Input
-                id="images"
-                type="file"
-                multiple
-                accept="image/*"
-                onChange={handleImageChange}
-              />
-              <p className="text-sm text-gray-500 mt-1">
-                Первое изображение будет установлено как основное
-              </p>
+              <Label>Характеристики категории</Label>
+              <div className="grid grid-cols-2 gap-4 mt-2">
+                {selectedCategory.characteristics.map((characteristic) => (
+                  <div key={characteristic.id}>
+                    <Label>
+                      {characteristic.name}
+                      {characteristic.required && <span className="text-red-500"> *</span>}
+                    </Label>
+                    {characteristic.type === "text" && (
+                      <Input
+                        value={formData.characteristic_values[characteristic.id] || ""}
+                        onChange={(e) => handleCharacteristicChange(characteristic.id, e.target.value)}
+                        required={characteristic.required}
+                      />
+                    )}
+                    {characteristic.type === "number" && (
+                      <div className="flex space-x-2">
+                        <Input
+                          type="number"
+                          value={formData.characteristic_values[characteristic.id] || ""}
+                          onChange={(e) => handleCharacteristicChange(characteristic.id, e.target.value)}
+                          required={characteristic.required}
+                          className="flex-1"
+                        />
+                        {characteristic.unit && (
+                          <span className="text-sm text-gray-500 self-center">{characteristic.unit}</span>
+                        )}
+                      </div>
+                    )}
+                    {characteristic.type === "select" && (
+                      <Select
+                        value={formData.characteristic_values[characteristic.id] || ""}
+                        onValueChange={(value) => handleCharacteristicChange(characteristic.id, value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Выберите значение" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {characteristic.options.map((option) => (
+                            <SelectItem key={option} value={option}>
+                              {option}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                    {characteristic.type === "boolean" && (
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          checked={formData.characteristic_values[characteristic.id] || false}
+                          onCheckedChange={(checked) => handleCharacteristicChange(characteristic.id, checked)}
+                        />
+                        <span>Да</span>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!product && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="images">Изображения</Label>
+                <Input
+                  id="images"
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  onChange={handleImageChange}
+                />
+                <p className="text-sm text-gray-500 mt-1">
+                  Первое изображение будет установлено как основное
+                </p>
+              </div>
+              <div>
+                <Label htmlFor="instructions">Инструкции (PDF, DOC, DOCX, TXT)</Label>
+                <Input
+                  id="instructions"
+                  type="file"
+                  multiple
+                  accept=".pdf,.doc,.docx,.txt"
+                  onChange={handleInstructionChange}
+                />
+                <p className="text-sm text-gray-500 mt-1">
+                  Загрузите файлы инструкций для продукта
+                </p>
+              </div>
             </div>
           )}
 
@@ -717,6 +918,7 @@ const CategoriesPage = () => {
                 <TableRow>
                   <TableHead>Название</TableHead>
                   <TableHead>Описание</TableHead>
+                  <TableHead>Характеристики</TableHead>
                   <TableHead>Дата создания</TableHead>
                   <TableHead>Действия</TableHead>
                 </TableRow>
@@ -726,6 +928,13 @@ const CategoriesPage = () => {
                   <TableRow key={category.id}>
                     <TableCell className="font-medium">{category.name}</TableCell>
                     <TableCell>{category.description}</TableCell>
+                    <TableCell>
+                      {category.characteristics && category.characteristics.length > 0 && (
+                        <Badge variant="outline">
+                          {category.characteristics.length} характеристик
+                        </Badge>
+                      )}
+                    </TableCell>
                     <TableCell>
                       {new Date(category.created_at).toLocaleDateString('ru-RU')}
                     </TableCell>
@@ -773,7 +982,8 @@ const CategoryFormDialog = ({ category, onSuccess, categories, trigger }) => {
   const [formData, setFormData] = useState({
     name: "",
     description: "",
-    parent_id: ""
+    parent_id: "",
+    characteristics: []
   });
   const [loading, setLoading] = useState(false);
 
@@ -782,34 +992,60 @@ const CategoryFormDialog = ({ category, onSuccess, categories, trigger }) => {
       setFormData({
         name: category.name || "",
         description: category.description || "",
-        parent_id: category.parent_id || ""
+        parent_id: category.parent_id || "",
+        characteristics: category.characteristics || []
       });
     } else if (!category && open) {
       setFormData({
         name: "",
         description: "",
-        parent_id: ""
+        parent_id: "",
+        characteristics: []
       });
     }
   }, [category, open]);
+
+  const addCharacteristic = () => {
+    const newCharacteristic = {
+      id: Date.now().toString(),
+      name: "",
+      type: "text",
+      required: false,
+      options: [],
+      unit: ""
+    };
+    setFormData(prev => ({
+      ...prev,
+      characteristics: [...prev.characteristics, newCharacteristic]
+    }));
+  };
+
+  const updateCharacteristic = (index, field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      characteristics: prev.characteristics.map((char, i) => 
+        i === index ? { ...char, [field]: value } : char
+      )
+    }));
+  };
+
+  const removeCharacteristic = (index) => {
+    setFormData(prev => ({
+      ...prev,
+      characteristics: prev.characteristics.filter((_, i) => i !== index)
+    }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      const categoryData = { ...formData };
-      
-      // Handle parent category selection - don't send "none" value
-      if (formData.parent_id === "none") {
-        delete categoryData.parent_id;
-      }
-      
       if (category) {
-        await axios.put(`${API}/categories/${category.id}`, categoryData);
+        await axios.put(`${API}/categories/${category.id}`, formData);
         toast.success("Категория обновлена");
       } else {
-        await axios.post(`${API}/categories`, categoryData);
+        await axios.post(`${API}/categories`, formData);
         toast.success("Категория создана");
       }
       
@@ -833,23 +1069,46 @@ const CategoryFormDialog = ({ category, onSuccess, categories, trigger }) => {
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{category ? "Редактировать категорию" : "Новая категория"}</DialogTitle>
           <DialogDescription>
-            {category ? "Изменить информацию о категории" : "Добавить новую категорию"}
+            {category ? "Изменить информацию о категории" : "Добавить новую категорию с характеристиками"}
           </DialogDescription>
         </DialogHeader>
         
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <Label htmlFor="name">Название *</Label>
-            <Input
-              id="name"
-              value={formData.name}
-              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-              required
-            />
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="name">Название *</Label>
+              <Input
+                id="name"
+                value={formData.name}
+                onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="parent">Родительская категория</Label>
+              <Select
+                value={formData.parent_id}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, parent_id: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Выберите родительскую категорию" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Нет родительской категории</SelectItem>
+                  {categories
+                    .filter(cat => !category || cat.id !== category.id)
+                    .map((cat) => (
+                      <SelectItem key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <div>
@@ -863,25 +1122,88 @@ const CategoryFormDialog = ({ category, onSuccess, categories, trigger }) => {
           </div>
 
           <div>
-            <Label htmlFor="parent">Родительская категория</Label>
-            <Select
-              value={formData.parent_id}
-              onValueChange={(value) => setFormData(prev => ({ ...prev, parent_id: value }))}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Выберите родительскую категорию" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Нет родительской категории</SelectItem>
-                {categories
-                  .filter(cat => !category || cat.id !== category.id)
-                  .map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
+            <div className="flex justify-between items-center">
+              <Label>Характеристики</Label>
+              <Button type="button" variant="outline" onClick={addCharacteristic}>
+                <Plus className="h-4 w-4 mr-2" />
+                Добавить характеристику
+              </Button>
+            </div>
+            
+            <div className="space-y-4 mt-4">
+              {formData.characteristics.map((characteristic, index) => (
+                <Card key={characteristic.id || index}>
+                  <CardContent className="pt-4">
+                    <div className="grid grid-cols-12 gap-4 items-end">
+                      <div className="col-span-3">
+                        <Label>Название</Label>
+                        <Input
+                          value={characteristic.name}
+                          onChange={(e) => updateCharacteristic(index, 'name', e.target.value)}
+                          placeholder="Название характеристики"
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <Label>Тип</Label>
+                        <Select
+                          value={characteristic.type}
+                          onValueChange={(value) => updateCharacteristic(index, 'type', value)}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="text">Текст</SelectItem>
+                            <SelectItem value="number">Число</SelectItem>
+                            <SelectItem value="select">Выбор</SelectItem>
+                            <SelectItem value="boolean">Да/Нет</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      {characteristic.type === 'number' && (
+                        <div className="col-span-2">
+                          <Label>Единица</Label>
+                          <Input
+                            value={characteristic.unit || ''}
+                            onChange={(e) => updateCharacteristic(index, 'unit', e.target.value)}
+                            placeholder="кг, см, шт"
+                          />
+                        </div>
+                      )}
+                      {characteristic.type === 'select' && (
+                        <div className="col-span-3">
+                          <Label>Опции (через запятую)</Label>
+                          <Input
+                            value={(characteristic.options || []).join(', ')}
+                            onChange={(e) => updateCharacteristic(index, 'options', e.target.value.split(',').map(s => s.trim()).filter(s => s))}
+                            placeholder="Опция 1, Опция 2"
+                          />
+                        </div>
+                      )}
+                      <div className="col-span-1">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            checked={characteristic.required}
+                            onCheckedChange={(checked) => updateCharacteristic(index, 'required', checked)}
+                          />
+                          <Label className="text-sm">Обязательная</Label>
+                        </div>
+                      </div>
+                      <div className="col-span-1">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => removeCharacteristic(index)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
 
           <div className="flex justify-end space-x-2">
@@ -895,6 +1217,259 @@ const CategoryFormDialog = ({ category, onSuccess, categories, trigger }) => {
         </form>
       </DialogContent>
     </Dialog>
+  );
+};
+
+// XML Export Page Component
+const XMLExportPage = () => {
+  const [categories, setCategories] = useState([]);
+  const [brands, setBrands] = useState([]);
+  const [exportConfig, setExportConfig] = useState({
+    selectedBrands: [],
+    selectedCategories: [],
+    includeImages: true,
+    includeCharacteristics: true,
+    includeInstructions: true
+  });
+  const [exportUrl, setExportUrl] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    fetchCategories();
+    fetchBrands();
+    generateExportUrl();
+  }, [exportConfig]);
+
+  const fetchCategories = async () => {
+    try {
+      const response = await axios.get(`${API}/categories`);
+      setCategories(response.data);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    }
+  };
+
+  const fetchBrands = async () => {
+    try {
+      const response = await axios.get(`${API}/brands`);
+      setBrands(response.data);
+    } catch (error) {
+      console.error("Error fetching brands:", error);
+    }
+  };
+
+  const generateExportUrl = () => {
+    const params = new URLSearchParams();
+    
+    if (exportConfig.selectedBrands.length > 0) {
+      params.append('brands', exportConfig.selectedBrands.join(','));
+    }
+    
+    if (exportConfig.selectedCategories.length > 0) {
+      params.append('category_ids', exportConfig.selectedCategories.join(','));
+    }
+    
+    params.append('include_images', exportConfig.includeImages);
+    params.append('include_characteristics', exportConfig.includeCharacteristics);
+    params.append('include_instructions', exportConfig.includeInstructions);
+    
+    const url = `${API}/export/xml?${params.toString()}`;
+    setExportUrl(url);
+  };
+
+  const copyToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(exportUrl);
+      setCopied(true);
+      toast.success("Ссылка скопирована в буфер обмена");
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      toast.error("Ошибка копирования ссылки");
+    }
+  };
+
+  const downloadXML = () => {
+    window.open(exportUrl, '_blank');
+  };
+
+  const handleBrandSelection = (brand, checked) => {
+    setExportConfig(prev => ({
+      ...prev,
+      selectedBrands: checked 
+        ? [...prev.selectedBrands, brand]
+        : prev.selectedBrands.filter(b => b !== brand)
+    }));
+  };
+
+  const handleCategorySelection = (categoryId, checked) => {
+    setExportConfig(prev => ({
+      ...prev,
+      selectedCategories: checked 
+        ? [...prev.selectedCategories, categoryId]
+        : prev.selectedCategories.filter(c => c !== categoryId)
+    }));
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h2 className="text-3xl font-bold text-gray-900">XML Выгрузка</h2>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Настройки выгрузки</CardTitle>
+            <CardDescription>Выберите параметры для экспорта данных</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Brand Selection */}
+            <div>
+              <Label className="text-base font-medium">Бренды</Label>
+              <div className="mt-2 space-y-2 max-h-48 overflow-y-auto border rounded-md p-3">
+                {brands.length > 0 ? brands.map((brand) => (
+                  <div key={brand} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`brand-${brand}`}
+                      checked={exportConfig.selectedBrands.includes(brand)}
+                      onCheckedChange={(checked) => handleBrandSelection(brand, checked)}
+                    />
+                    <Label htmlFor={`brand-${brand}`} className="text-sm">
+                      {brand}
+                    </Label>
+                  </div>
+                )) : (
+                  <p className="text-sm text-gray-500">Бренды не найдены</p>
+                )}
+              </div>
+            </div>
+
+            {/* Category Selection */}
+            <div>
+              <Label className="text-base font-medium">Категории</Label>
+              <div className="mt-2 space-y-2 max-h-48 overflow-y-auto border rounded-md p-3">
+                {categories.length > 0 ? categories.map((category) => (
+                  <div key={category.id} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`category-${category.id}`}
+                      checked={exportConfig.selectedCategories.includes(category.id)}
+                      onCheckedChange={(checked) => handleCategorySelection(category.id, checked)}
+                    />
+                    <Label htmlFor={`category-${category.id}`} className="text-sm">
+                      {category.name}
+                    </Label>
+                  </div>
+                )) : (
+                  <p className="text-sm text-gray-500">Категории не найдены</p>
+                )}
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Content Options */}
+            <div>
+              <Label className="text-base font-medium">Включить в выгрузку</Label>
+              <div className="mt-2 space-y-2">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="include-images"
+                    checked={exportConfig.includeImages}
+                    onCheckedChange={(checked) => setExportConfig(prev => ({ ...prev, includeImages: checked }))}
+                  />
+                  <Label htmlFor="include-images" className="text-sm">
+                    Изображения товаров
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="include-characteristics"
+                    checked={exportConfig.includeCharacteristics}
+                    onCheckedChange={(checked) => setExportConfig(prev => ({ ...prev, includeCharacteristics: checked }))}
+                  />
+                  <Label htmlFor="include-characteristics" className="text-sm">
+                    Характеристики категорий
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="include-instructions"
+                    checked={exportConfig.includeInstructions}
+                    onCheckedChange={(checked) => setExportConfig(prev => ({ ...prev, includeInstructions: checked }))}
+                  />
+                  <Label htmlFor="include-instructions" className="text-sm">
+                    Инструкции товаров
+                  </Label>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Постоянная ссылка на XML</CardTitle>
+            <CardDescription>Ссылка обновляется автоматически при изменении настроек</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="bg-gray-50 p-3 rounded-md border">
+              <p className="text-sm font-mono break-all">{exportUrl}</p>
+            </div>
+            
+            <div className="flex space-x-2">
+              <Button onClick={copyToClipboard} variant="outline" className="flex-1">
+                {copied ? <CheckCircle className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}
+                {copied ? "Скопировано!" : "Скопировать ссылку"}
+              </Button>
+              <Button onClick={downloadXML} className="flex-1">
+                <Download className="mr-2 h-4 w-4" />
+                Скачать XML
+              </Button>
+            </div>
+
+            <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
+              <h4 className="text-sm font-medium text-blue-900 mb-2">Как использовать:</h4>
+              <ul className="text-sm text-blue-700 space-y-1">
+                <li>• Ссылка всегда возвращает актуальные данные</li>
+                <li>• Можно использовать для автоматической синхронизации</li>
+                <li>• XML включает только активные товары</li>
+                <li>• Структура XML совместима с большинством систем</li>
+              </ul>
+            </div>
+
+            <div className="mt-4 p-4 bg-gray-50 border rounded-md">
+              <h4 className="text-sm font-medium text-gray-900 mb-2">Пример XML структуры:</h4>
+              <pre className="text-xs text-gray-600 whitespace-pre-wrap">
+{`<products generated="2025-01-08T06:20:41" total="1">
+  <product id="uuid">
+    <name>iPhone 15</name>
+    <description>Смартфон Apple</description>
+    <price>89990</price>
+    <sku>IPHONE15-128</sku>
+    <brand>Apple</brand>
+    <status>active</status>
+    <category id="uuid">Электроника</category>
+    <images>
+      <image id="uuid" primary="true" alt="">
+        /uploads/image.jpg
+      </image>
+    </images>
+    <instructions>
+      <instruction id="uuid" filename="manual.pdf">
+        /uploads/instructions/manual.pdf
+      </instruction>
+    </instructions>
+    <characteristics>
+      <characteristic id="uuid">128GB</characteristic>
+    </characteristics>
+  </product>
+</products>`}
+              </pre>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 };
 
