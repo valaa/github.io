@@ -798,11 +798,18 @@ const CategoryFormDialog = ({ category, onSuccess, categories, trigger }) => {
     setLoading(true);
 
     try {
+      const categoryData = { ...formData };
+      
+      // Handle parent category selection - don't send "none" value
+      if (formData.parent_id === "none") {
+        delete categoryData.parent_id;
+      }
+      
       if (category) {
-        await axios.put(`${API}/categories/${category.id}`, formData);
+        await axios.put(`${API}/categories/${category.id}`, categoryData);
         toast.success("Категория обновлена");
       } else {
-        await axios.post(`${API}/categories`, formData);
+        await axios.post(`${API}/categories`, categoryData);
         toast.success("Категория создана");
       }
       
