@@ -389,7 +389,7 @@ const ProductsPage = () => {
                 <SelectValue placeholder="Все статусы" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Все статусы</SelectItem>
+                <SelectItem value="all">Все статусы</SelectItem>
                 <SelectItem value="active">Активные</SelectItem>
                 <SelectItem value="draft">Черновики</SelectItem>
                 <SelectItem value="inactive">Неактивные</SelectItem>
