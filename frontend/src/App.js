@@ -1098,7 +1098,7 @@ const CategoryFormDialog = ({ category, onSuccess, categories, trigger }) => {
                   <SelectValue placeholder="Выберите родительскую категорию" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Нет родительской категории</SelectItem>
+                  <SelectItem value="none">Нет родительской категории</SelectItem>
                   {categories
                     .filter(cat => !category || cat.id !== category.id)
                     .map((cat) => (
