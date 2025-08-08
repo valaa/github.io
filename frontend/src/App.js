@@ -480,10 +480,10 @@ const ProductFormDialog = ({ product, onSuccess, categories, trigger }) => {
     setLoading(true);
 
     try {
-      const productData = {
-        ...formData,
-        price: parseFloat(formData.price)
-      };
+        // Add category if we created one
+        if (formData.category_id && formData.category_id !== "none") {
+          productData.category_id = formData.category_id;
+        }
 
       let savedProduct;
       if (product) {
