@@ -290,9 +290,9 @@ const ProductsPage = () => {
     try {
       const params = new URLSearchParams();
       if (searchTerm) params.append("search", searchTerm);
-      if (categoryFilter) params.append("category_id", categoryFilter);
-      if (brandFilter) params.append("brand", brandFilter);
-      if (statusFilter) params.append("status", statusFilter);
+      if (categoryFilter && categoryFilter !== "all") params.append("category_id", categoryFilter);
+      if (brandFilter && brandFilter !== "all") params.append("brand", brandFilter);
+      if (statusFilter && statusFilter !== "all") params.append("status", statusFilter);
 
       const response = await axios.get(`${API}/products?${params.toString()}`);
       setProducts(response.data);
