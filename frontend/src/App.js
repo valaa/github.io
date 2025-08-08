@@ -741,7 +741,7 @@ const ProductFormDialog = ({ product, onSuccess, categories, trigger }) => {
           <div>
             <Label htmlFor="category">Категория</Label>
             <Select
-              value={formData.category_id}
+              value={formData.category_id || "none"}
               onValueChange={handleCategoryChange}
             >
               <SelectTrigger>
